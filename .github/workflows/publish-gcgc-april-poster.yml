@@ -1,0 +1,35 @@
+name: Publish GCGC 2027 April dates and poster
+on:
+  push:
+    branches: [codex/gcgc-april-poster]
+    paths: [".github/workflows/publish-gcgc-april-poster.yml"]
+permissions:
+  contents: read
+concurrency:
+  group: sanity-studio-production
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: cms-backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --ignore-scripts
+      - name: Replace conference poster
+        env:
+          SANITY_CONTENT_WRITE_TOKEN: ${{ secrets.SANITY_CONTENT_WRITE_TOKEN }}
+        run: node seed/publish-gcgc-april-poster.mjs
+      - name: Retain pre-update copies
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gcgc-april-poster-before
+          path: cms-backend/seed/backups/gcgc-april-poster-before.json
+          if-no-files-found: ignore
+          retention-days: 30
